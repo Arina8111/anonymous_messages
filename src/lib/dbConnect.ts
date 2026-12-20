@@ -13,8 +13,14 @@ async function dbConnect(): Promise<void> {
     }
 
     try {
-        await mongoose.connect(process.env.MONGODB_URI ||'')
-    } catch (error) {
+        const db = await mongoose.connect(process.env.MONGODB_URI ||'',{})
+        connection.isConnected = db.connections[0].readyState
+        console.log("DB Connected Successfully");
         
+    } catch (error) {
+        console.log("Database connection failed",error);
+        process.exit(1)
     }
 }
+
+export default dbConnect
