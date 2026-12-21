@@ -2,12 +2,15 @@ import dbConnect from "@/lib/dbConnect";
 import UserModel from "@/model/user";
 import bcrypt  from "bcryptjs";
 import { sendVerificationEmail } from "@/helper/sendVerificationEmail";
-import { success } from "zod";
-import { use } from "react";
+import { signUpSchema } from "@/schemas/signUpSchema";
 export async function POST(request:Request) {
-    await dbConnect()
     try{
-        const {username,email,password}=await request.json()
+        const parsed = signUpSchema.safeParse(await request.json().catch(() => null))
+        if (!parsed.success) {
+            return Response.json({ success: false, message: "Invalid registration details" }, { status: 400 })
+        }
+        const {username,email,password}=parsed.data
+        await dbConnect()
         const existingUserVerifiedByUsername=await UserModel.findOne({
             username,
             isVerified:true
@@ -53,7 +56,7 @@ export async function POST(request:Request) {
                 email,
                 password:hashedPassword,
                 verifyCode,
-                expiryDate,
+                verifyCodeExpiry: expiryDate,
                 isVerified:false,
                 isAcceptingMessage:true,
                 messages: []   
@@ -87,7 +90,10 @@ export async function POST(request:Request) {
         ) 
 
     }catch(error){
-        console.error();
+        if (typeof error === "object" && error !== null && "code" in error && error.code === 11000) {
+            return Response.json({ success: false, message: "Username or email is already in use" }, { status: 409 })
+        }
+        console.error("Registration failed", error);
         return Response.json(
             {
             success:false,

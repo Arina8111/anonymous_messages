@@ -9,12 +9,16 @@ export async function sendVerificationEmail(
     verifyCode:string
 ): Promise<ApiResponse>{
     try {
-    await resend.emails.send({
+    const { error } = await resend.emails.send({
       from: 'onboarding@resend.dev',
       to: email,
       subject: 'Anonymous messages | Verification Code',
       react: VerificationEmail({username,otp:verifyCode}),
     });
+    if (error) {
+        console.error("Error sending verification email", error);
+        return {success:false,message:'Failed to send verification email'}
+    }
     return {success:true,message:'Verification email send succesfully'}
     } catch (emailError) {
         console.log("Error sending verification email",emailError);

@@ -18,8 +18,8 @@ export const authOptions: NextAuthOptions = {
         try {
           const user = await UserModel.findOne({
             $or: [
-              { email: credentials.identifier },
-              { username: credentials.identifier },
+              { email: credentials.email },
+              { username: credentials.email },
             ],
           });
           if (!user) {
@@ -44,10 +44,19 @@ export const authOptions: NextAuthOptions = {
     async jwt({ token, user}) {
         if (user) {
             token._id=user._id?.toString()
+            token.isVerified=user.isVerified;
+            token.isAcceptingMessages=user.isAcceptingMessages;
+            token.username=user.username
         }
         return token
     },
     async session({ session,token }) {
+        if (token) {
+        session.user._id = token._id;
+        session.user.isVerified = token.isVerified;
+        session.user.isAcceptingMessages = token.isAcceptingMessages;
+        session.user.username = token.username;  
+        }
       return session
     }
   },
