@@ -1,7 +1,6 @@
-import { resend } from '@/lib/resend';
+import { getResend } from '@/lib/resend';
 import  VerificationEmail from "../../emails/verificationEmail";
 import { ApiResponse } from '@/types/apiResponse';
-import { string } from 'zod';
 
 export async function sendVerificationEmail(    
     email:string,
@@ -9,7 +8,7 @@ export async function sendVerificationEmail(
     verifyCode:string
 ): Promise<ApiResponse>{
     try {
-    const { error } = await resend.emails.send({
+    const { error } = await getResend().emails.send({
       from: 'onboarding@resend.dev',
       to: email,
       subject: 'Anonymous messages | Verification Code',
