@@ -1,7 +1,10 @@
 import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
+import { Inter, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import AuthProvider from '../context/AuthProvider';
+import { cn } from "@/lib/utils";
+import { Toaster } from "@/components/ui/sonner"
+const jetbrainsMono = JetBrains_Mono({subsets:['latin'],variable:'--font-mono'});
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -16,9 +19,11 @@ interface RootLayoutProps {
 
 export default async function RootLayout({ children }: RootLayoutProps) {
   return (
-    <html lang="en" >
+    <html lang="en" className={cn("font-mono", jetbrainsMono.variable)} >
       <body className={inter.className}>
-        <AuthProvider>{children}</AuthProvider>
+        <AuthProvider>{children}
+          <Toaster />
+        </AuthProvider>
       </body>
     </html>
   );

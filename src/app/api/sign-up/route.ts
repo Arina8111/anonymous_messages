@@ -2,25 +2,30 @@ import dbConnect from '@/lib/dbConnect';
 import UserModel from '@/model/user';
 import bcrypt from 'bcryptjs';
 import { sendVerificationEmail } from '@/helper/sendVerificationEmail';
+import { signUpSchema } from '@/schemas/signUpSchema';
 
 export async function POST(request: Request) {
-  await dbConnect();
-
   try {
-    const { username, email, password } = await request.json();
+    const parsed = signUpSchema.safeParse(await request.json().catch(() => null));
+    if (!parsed.success) {
+      return Response.json(
+        { success: false, message: parsed.error.issues[0]?.message ?? 'Invalid sign-up details' },
+        { status: 400 }
+      );
+    }
 
-    const existingVerifiedUserByUsername = await UserModel.findOne({
-      username,
-      isVerified: true,
-    });
+    const { username, email, password } = parsed.data;
+    await dbConnect();
 
-    if (existingVerifiedUserByUsername) {
+    const existingUserByUsername = await UserModel.findOne({ username });
+
+    if (existingUserByUsername && existingUserByUsername.email !== email) {
       return Response.json(
         {
           success: false,
           message: 'Username is already taken',
         },
-        { status: 400 }
+        { status: 409 }
       );
     }
 
@@ -34,10 +39,11 @@ export async function POST(request: Request) {
             success: false,
             message: 'User already exists with this email',
           },
-          { status: 400 }
+        { status: 409 }
         );
       } else {
         const hashedPassword = await bcrypt.hash(password, 10);
+        existingUserByEmail.username = username;
         existingUserByEmail.password = hashedPassword;
         existingUserByEmail.verifyCode = verifyCode;
         existingUserByEmail.verifyCodeExpiry = new Date(Date.now() + 3600000);
@@ -87,6 +93,17 @@ export async function POST(request: Request) {
     );
   } catch (error) {
     console.error('Error registering user:', error);
+    if (
+      typeof error === 'object' &&
+      error !== null &&
+      'code' in error &&
+      error.code === 11000
+    ) {
+      return Response.json(
+        { success: false, message: 'Username or email is already in use' },
+        { status: 409 }
+      );
+    }
     return Response.json(
       {
         success: false,

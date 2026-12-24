@@ -29,8 +29,8 @@ export async function GET(request:Request) {
     }
     const {username} = result.data
     await dbConnect()
-    const existingVerifiedUser=await UserModel.findOne({username,isVerified:true})
-    if (existingVerifiedUser) {
+    const existingUser=await UserModel.findOne({username})
+    if (existingUser) {
       return Response.json(
         {
           success: false,
